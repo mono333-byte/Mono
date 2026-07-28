@@ -1,20 +1,41 @@
 import { useState } from 'react'
 import { Lock, User } from 'lucide-react'
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+} from 'firebase/auth'
+import { auth } from '../services/firebase'
 
 export default function MembershipGateway({ setCurrentView, setUserRole }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isSignup, setIsSignup] = useState(false)
+  const [error, setError] = useState(null)
 
-  const handleLogin = async (e) => {
+  const handleAuth = async (e) => {
     e.preventDefault()
     setIsLoading(true)
-    // TODO: Integrate Firebase auth
-    setTimeout(() => {
+    setError(null)
+
+    try {
+      if (isSignup) {
+        // create account
+        await createUserWithEmailAndPassword(auth, email, password)
+      } else {
+        // sign in
+        await signInWithEmailAndPassword(auth, email, password)
+      }
+
+      // on success, set role and navigate to hub
       setUserRole('member')
       setCurrentView('hub')
+    } catch (err) {
+      // Basic error handling - surface useful message
+      setError(err?.message || 'Authentication failed')
+    } finally {
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
   return (
@@ -26,15 +47,21 @@ export default function MembershipGateway({ setCurrentView, setUserRole }) {
               <Lock className="w-8 h-8 text-white" />
             </div>
           </div>
-          
+
           <h1 className="text-3xl font-bold text-center text-gray-800 mb-2">
             Monolith Portal
           </h1>
-          <p className="text-center text-gray-600 mb-8">
+          <p className="text-center text-gray-600 mb-4">
             Tiered Membership & Credit Underwriting
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          {error && (
+            <div className="mb-4 text-sm text-red-600 bg-red-50 p-2 rounded">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleAuth} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                 Email Address
@@ -70,20 +97,20 @@ export default function MembershipGateway({ setCurrentView, setUserRole }) {
               disabled={isLoading}
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg transition duration-200 disabled:opacity-50"
             >
-              {isLoading ? 'Logging in...' : 'Sign In'}
+              {isLoading ? (isSignup ? 'Creating account...' : 'Signing in...') : (isSignup ? 'Create account' : 'Sign in')}
             </button>
           </form>
 
           <div className="mt-6 pt-6 border-t border-gray-200">
             <p className="text-center text-sm text-gray-600 mb-4">
-              Don't have an account?
+              {isSignup ? 'Already have an account?' : "Don't have an account?"}
             </p>
             <button
-              onClick={() => setCurrentView('gateway')}
+              onClick={() => setIsSignup(!isSignup)}
               className="w-full flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 rounded-lg transition duration-200"
             >
               <User className="w-4 h-4" />
-              Create Account
+              {isSignup ? 'Back to Sign In' : 'Create Account'}
             </button>
           </div>
         </div>
